@@ -33,11 +33,9 @@ const gameController = (function () {
   };
 
   const startGame = () => {
-    if (!gamePlaying) {
-      gameBoard.clearBoard();
-      gamePlaying = true;
-      currentTurn = 0;
-    }
+    gameBoard.clearBoard();
+    gamePlaying = true;
+    currentTurn = 0;
   };
 
   const checkGameOver = () => {
