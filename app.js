@@ -182,6 +182,28 @@ const displayController = (function () {
     }
   };
 
+  const dialog = document.querySelector("dialog");
+  const form = document.querySelector("form");
+  const input1 = document.querySelector("#player-1-name");
+  const input2 = document.querySelector("#player-2-name");
+
+  dialog.showModal();
+
+  document.addEventListener("keydown", (e) => {
+    console.log(e.key);
+    if (e.key === "Escape") {
+      e.preventDefault();
+    }
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    gameController.setup(input1.value, input2.value);
+    player1Info.children[0].textContent = `${input1.value}: X`;
+    player2Info.children[0].textContent = `${input2.value}: O`;
+    dialog.close();
+  });
+
   return { update };
 })();
 
