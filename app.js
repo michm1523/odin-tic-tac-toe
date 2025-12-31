@@ -26,7 +26,6 @@ const gameBoard = (function () {
 
 const gameController = (function () {
   let gamePlaying = false;
-  let gameWinner = null;
   let currentTurn;
   let previousStartingTurn;
   let players = new Array(2);
@@ -42,20 +41,20 @@ const gameController = (function () {
       previousStartingTurn = previousStartingTurn == 0 ? 1 : 0;
     }
     gameBoard.clearBoard();
-    gameWinner = null;
     gamePlaying = true;
     currentTurn = previousStartingTurn == 0 ? 1 : 0;
+    displayController.clearResult();
     displayController.update();
   };
 
-  const checkGameOver = () => {
+  const checkGameResult = () => {
     for (let r = 0; r < 3; r++) {
       if (
         gameBoard.getBoard()[r][0] != 0 &&
         gameBoard.getBoard()[r][0] == gameBoard.getBoard()[r][1] &&
         gameBoard.getBoard()[r][0] == gameBoard.getBoard()[r][2]
       ) {
-        return true;
+        return "win";
       }
     }
 
@@ -65,7 +64,7 @@ const gameController = (function () {
         gameBoard.getBoard()[0][c] == gameBoard.getBoard()[1][c] &&
         gameBoard.getBoard()[0][c] == gameBoard.getBoard()[2][c]
       ) {
-        return true;
+        return "win";
       }
     }
 
@@ -74,7 +73,7 @@ const gameController = (function () {
       gameBoard.getBoard()[0][0] == gameBoard.getBoard()[1][1] &&
       gameBoard.getBoard()[0][0] == gameBoard.getBoard()[2][2]
     ) {
-      return true;
+      return "win";
     }
 
     if (
@@ -82,17 +81,23 @@ const gameController = (function () {
       gameBoard.getBoard()[0][2] == gameBoard.getBoard()[1][1] &&
       gameBoard.getBoard()[0][2] == gameBoard.getBoard()[2][0]
     ) {
-      return true;
+      return "win";
     }
 
-    return false;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        if (gameBoard.getBoard()[r][c] == 0) {
+          return "not done";
+        }
+      }
+    }
+
+    return "draw";
   };
 
   const endGame = (player) => {
-    console.log(player.getName() + " wins!");
-    player.winGame();
+    if (player) player.winGame();
     gamePlaying = false;
-    gameWinner = player;
     previousStartingTurn = previousStartingTurn == 0 ? 1 : 0;
     gameFinished = true;
   };
@@ -105,8 +110,12 @@ const gameController = (function () {
 
     gameBoard.placeMove(row, col, players[currentTurn].getMarker());
 
-    if (checkGameOver()) {
+    if (checkGameResult() == "win") {
       endGame(players[currentTurn]);
+      displayController.displayResult(currentTurn);
+    } else if (checkGameResult() == "draw") {
+      endGame(null);
+      displayController.displayResult(2);
     } else {
       currentTurn = currentTurn == 1 ? 0 : 1;
     }
@@ -116,9 +125,8 @@ const gameController = (function () {
 
   const getPlayers = () => players;
   const getTurn = () => currentTurn;
-  const getGameWinner = () => gameWinner;
 
-  return { startGame, playRound, getPlayers, setup, getTurn, getGameWinner };
+  return { startGame, playRound, getPlayers, setup, getTurn };
 })();
 
 function createPlayer(name, marker) {
@@ -173,13 +181,22 @@ const displayController = (function () {
     player2Info.children[1].textContent = `Wins: ${gameController
       .getPlayers()[1]
       .getWins()}`;
+  };
 
-    const result = document.querySelector(".result");
-    if (gameController.getGameWinner()) {
-      result.textContent = `${gameController.getGameWinner().getName()} wins!`;
+  const resultText = document.querySelector(".result");
+
+  const displayResult = (result) => {
+    if (result == 2) {
+      resultText.textContent = "It's a draw.";
     } else {
-      result.textContent = "";
+      resultText.textContent = `${gameController
+        .getPlayers()
+        [result].getName()} wins!`;
     }
+  };
+
+  const clearResult = () => {
+    resultText.textContent = "";
   };
 
   const dialog = document.querySelector("dialog");
@@ -190,7 +207,6 @@ const displayController = (function () {
   dialog.showModal();
 
   document.addEventListener("keydown", (e) => {
-    console.log(e.key);
     if (e.key === "Escape") {
       e.preventDefault();
     }
@@ -201,10 +217,11 @@ const displayController = (function () {
     gameController.setup(input1.value, input2.value);
     player1Info.children[0].textContent = `${input1.value}: X`;
     player2Info.children[0].textContent = `${input2.value}: O`;
+    gameController.startGame();
     dialog.close();
   });
 
-  return { update };
+  return { update, displayResult, clearResult };
 })();
 
 gameController.setup("p1", "p2");
