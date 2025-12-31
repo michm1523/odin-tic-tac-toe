@@ -27,6 +27,7 @@ button {
   display: flex;
   gap: 64px;
   align-items: center;
+  position: relative;
 }
 
 .gameBoard {
@@ -39,6 +40,10 @@ button {
 .tile {
   background-color: black;
   color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 80px;
 }
 
 .game-info {
@@ -46,6 +51,9 @@ button {
   flex-direction: column;
   gap: 24px;
   font-size: 18px;
+  position: absolute;
+  left: -32px;
+  transform: translateX(-100%);
 }
 
 .new-game {

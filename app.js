@@ -11,6 +11,8 @@ const gameBoard = (function () {
 
   const getBoard = () => board;
 
+  const getTurn = () => currentTurn;
+
   const clearBoard = () => {
     board = [
       [0, 0, 0],
@@ -19,23 +21,31 @@ const gameBoard = (function () {
     ];
   };
 
-  return { placeMove, getBoard, clearBoard };
+  return { placeMove, getBoard, clearBoard, getTurn };
 })();
 
 const gameController = (function () {
   let gamePlaying = false;
-  let currentTurn = 0;
+  let gameWinner = null;
+  let currentTurn;
+  let previousStartingTurn;
   let players = new Array(2);
 
   const setup = (name1, name2) => {
     players[0] = createPlayer(name1, 1);
     players[1] = createPlayer(name2, 2);
+    previousStartingTurn = 1;
   };
 
   const startGame = () => {
+    if (gamePlaying) {
+      previousStartingTurn = previousStartingTurn == 0 ? 1 : 0;
+    }
     gameBoard.clearBoard();
+    gameWinner = null;
     gamePlaying = true;
-    currentTurn = 0;
+    currentTurn = previousStartingTurn == 0 ? 1 : 0;
+    displayController.update();
   };
 
   const checkGameOver = () => {
@@ -82,6 +92,9 @@ const gameController = (function () {
     console.log(player.getName() + " wins!");
     player.winGame();
     gamePlaying = false;
+    gameWinner = player;
+    previousStartingTurn = previousStartingTurn == 0 ? 1 : 0;
+    gameFinished = true;
   };
 
   const playRound = (row, col) => {
@@ -94,14 +107,18 @@ const gameController = (function () {
 
     if (checkGameOver()) {
       endGame(players[currentTurn]);
+    } else {
+      currentTurn = currentTurn == 1 ? 0 : 1;
     }
 
-    currentTurn = currentTurn == 1 ? 0 : 1;
+    displayController.update();
   };
 
   const getPlayers = () => players;
+  const getTurn = () => currentTurn;
+  const getGameWinner = () => gameWinner;
 
-  return { startGame, playRound, getPlayers, setup };
+  return { startGame, playRound, getPlayers, setup, getTurn, getGameWinner };
 })();
 
 function createPlayer(name, marker) {
@@ -119,9 +136,53 @@ function createPlayer(name, marker) {
 }
 
 const displayController = (function () {
-  const drawBoard = () => {};
+  const pieces = ["", "X", "O"];
+  const tiles = document.querySelectorAll(".tile");
+  for (let i = 0; i < 9; i++) {
+    tiles[i].addEventListener("click", (e) => {
+      gameController.playRound(Math.floor(i / 3), i % 3);
+    });
+  }
 
-  return { drawBoard };
+  const newGameBtn = document.querySelector(".new-game");
+  newGameBtn.addEventListener("click", (e) => {
+    gameController.startGame();
+  });
+
+  const player1Info = document.querySelector(".player-1");
+  const player2Info = document.querySelector(".player-2");
+
+  const update = () => {
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        tiles[r * 3 + c].textContent = pieces[gameBoard.getBoard()[r][c]];
+      }
+    }
+
+    if (gameController.getTurn() == 0) {
+      player1Info.classList.add("current-player");
+      player2Info.classList.remove("current-player");
+    } else {
+      player2Info.classList.add("current-player");
+      player1Info.classList.remove("current-player");
+    }
+
+    player1Info.children[1].textContent = `Wins: ${gameController
+      .getPlayers()[0]
+      .getWins()}`;
+    player2Info.children[1].textContent = `Wins: ${gameController
+      .getPlayers()[1]
+      .getWins()}`;
+
+    const result = document.querySelector(".result");
+    if (gameController.getGameWinner()) {
+      result.textContent = `${gameController.getGameWinner().getName()} wins!`;
+    } else {
+      result.textContent = "";
+    }
+  };
+
+  return { update };
 })();
 
 gameController.setup("p1", "p2");
